@@ -1,17 +1,34 @@
-import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import chalk from "chalk";
+import dotenv from "dotenv";
+import pool from "./db/db.js";
+dotenv.config();
 
+const PORT = process.env.PORT || 5000;
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+// middleware
+app.use(cors());          // lets the React frontend call this API
+app.use(express.json());  // lets us read JSON request bodies
 
+// health check
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-console.log(`Server is running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await pool.query("SELECT NOW()");
+    console.log(chalk.green("Postgres connected successfully!!"));
+
+    app.listen(PORT, () => {
+      console.log(chalk.green(`server is running on http://localhost:${PORT}`));
+    });
+  } catch (error) {
+    console.log(chalk.red(`database connection failed with error: ${error.message}`));
+    process.exit(1);
+  }
+};
+
+startServer();
