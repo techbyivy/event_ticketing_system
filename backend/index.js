@@ -5,12 +5,16 @@ import dotenv from "dotenv";
 import pool from "./db/db.js";
 dotenv.config();
 
+import userRoutes from "./routes/users.routes.js"
+
 const PORT = process.env.PORT || 5000;
 const app = express();
 
 // middleware
 app.use(cors());          // lets the React frontend call this API
 app.use(express.json());  // lets us read JSON request bodies
+
+app.use("/api/users", userRoutes);
 
 // health check
 app.get("/api/health", (req, res) => {
