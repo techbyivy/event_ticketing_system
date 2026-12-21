@@ -7,6 +7,8 @@ CREATE TABLE users (
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
+SELECT * FROM users;
+
 CREATE TABLE events (
   id           SERIAL PRIMARY KEY,
   organiser_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -17,6 +19,8 @@ CREATE TABLE events (
   created_at   TIMESTAMPTZ DEFAULT NOW()
 );
 
+SELECT * FROM events;
+
 CREATE TABLE ticket_types (
   id       SERIAL PRIMARY KEY,
   event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -24,6 +28,8 @@ CREATE TABLE ticket_types (
   price    INTEGER NOT NULL CHECK (price >= 0),
   capacity INTEGER NOT NULL CHECK (capacity > 0)
 );
+
+SELECT * FROM ticket_types;
 
 CREATE TABLE bookings (
   id             SERIAL PRIMARY KEY,
@@ -38,6 +44,8 @@ CREATE TABLE bookings (
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 
+SELECT * FROM bookings;
+
 CREATE TABLE payments (
   id                  SERIAL PRIMARY KEY,
   booking_id          INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -49,6 +57,8 @@ CREATE TABLE payments (
   created_at          TIMESTAMPTZ DEFAULT NOW()
 );
 
+SELECT * FROM payments;
+
 CREATE TABLE tickets (
   id             SERIAL PRIMARY KEY,
   booking_id     INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -58,3 +68,12 @@ CREATE TABLE tickets (
   used_at        TIMESTAMPTZ,
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
+
+SELECT * FROM tickets;
+
+INSERT INTO users (name, email, password_hash, role)
+VALUES ('Test User', 'test@example.com', 'abc123', 'attendee');
+
+
+UPDATE bookings SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = 1;
+
