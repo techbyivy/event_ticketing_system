@@ -89,3 +89,43 @@ export const login = async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 };
+
+// DELETE /api/auth/me
+export const deleteAccount = async (req, res) => {
+  try {
+    const { password } = req.body || {};
+    if (!password) {
+      return res.status(400).json({ error: "Password is required to delete your account" });
+    }
+
+    const found = await pool.query(
+      "SELECT password_hash FROM users WHERE id = $1",
+      [req.user.id]
+    );
+    const user = found.rows[0];
+    if (!user) return res.status(404).json({ error: "User not found" });
+
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) return res.status(401).json({ error: "Incorrect password" });
+
+    // don't wipe out paid tickets, whether they bought them or sold them
+    const paid = await pool.query(
+      `SELECT 1
+       FROM bookings b
+       JOIN ticket_types tt ON tt.id = b.ticket_type_id
+       JOIN events e ON e.id = tt.event_id
+       WHERE b.status = 'paid' AND (b.user_id = $1 OR e.organiser_id = $1)
+       LIMIT 1`,
+      [req.user.id]
+    );
+    if (paid.rows.length > 0) {
+      return res.status(409).json({ error: "Cannot delete an account that has paid bookings" });
+    }
+
+    await pool.query("DELETE FROM users WHERE id = $1", [req.user.id]);
+    res.json({ message: "Account deleted" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Server error" });
+  }
+};
