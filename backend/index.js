@@ -16,7 +16,6 @@ const app = express();
 // middleware
 app.use(cors());          // lets the React frontend call this API
 app.use(express.json());  // lets us read JSON request bodies
-
 app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
