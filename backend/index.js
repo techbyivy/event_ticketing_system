@@ -9,6 +9,7 @@ import userRoutes from "./routes/users.routes.js";
 import eventRoutes from "./routes/event.routes.js";
 import bookingRoutes from "./routes/booking.routes.js";
 import paymentRoutes from "./routes/payment.routes.js";
+import ticketRoutes from "./routes/ticket.routes.js";
 
 const PORT = process.env.PORT || 5000;
 const app = express();
@@ -20,7 +21,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/payments", paymentRoutes);
-
+app.use("/api/tickets", ticketRoutes);
 
 // health check
 app.get("/api/health", (req, res) => {

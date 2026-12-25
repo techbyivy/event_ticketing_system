@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import pool from "../db/db.js";
 import { stkPush } from "../services/paymentService.js";
+import { sendTicketEmail } from "../services/emailService.js";
 
 // Start an M-Pesa payment for a booking
 export const initiatePayment = async (req, res) => {
@@ -70,6 +71,31 @@ export const initiatePayment = async (req, res) => {
   }
 };
 
+// looks up the details and sends the email (called after the payment is saved)
+const emailTickets = async ({ bookingId, codes }) => {
+  const result = await pool.query(
+    `SELECT u.name, u.email, e.title, e.event_date, e.venue, tt.name AS ticket_type
+     FROM bookings b
+     JOIN users u ON u.id = b.user_id
+     JOIN ticket_types tt ON tt.id = b.ticket_type_id
+     JOIN events e ON e.id = tt.event_id
+     WHERE b.id = $1`,
+    [bookingId]
+  );
+  const row = result.rows[0];
+  if (!row) return;
+
+  await sendTicketEmail({
+    to: row.email,
+    name: row.name,
+    eventTitle: row.title,
+    date: row.event_date,
+    venue: row.venue,
+    ticketTypeName: row.ticket_type,
+    codes,
+  });
+};
+
 // Receive M-Pesa payment updates from Safaricom
 export const mpesaCallback = async (req, res) => {
   // tell Safaricom we got it, straight away
@@ -79,6 +105,7 @@ export const mpesaCallback = async (req, res) => {
   if (!stk) return;
 
   const client = await pool.connect();
+  let issued = null; // set only when this callback created the tickets
   try {
     await client.query("BEGIN");
 
@@ -112,18 +139,22 @@ export const mpesaCallback = async (req, res) => {
         [payment.booking_id]
       );
 
-      if (booking.rows.length > 0) {
-        const { id, ticket_type_id, quantity } = booking.rows[0];
-        for (let i = 0; i < quantity; i++) {
-          await client.query(
-            `INSERT INTO tickets (booking_id, ticket_type_id, code)
-             VALUES ($1, $2, $3)`,
-            [id, ticket_type_id, crypto.randomUUID()]
-          );
-        }
-      }
+     if (booking.rows.length > 0) {
+  const { id, ticket_type_id, quantity } = booking.rows[0];
+  const codes = [];
+  for (let i = 0; i < quantity; i++) {
+    const code = crypto.randomUUID();
+    await client.query(
+      `INSERT INTO tickets (booking_id, ticket_type_id, code)
+       VALUES ($1, $2, $3)`,
+      [id, ticket_type_id, code]
+    );
+    codes.push(code);
+  }
+  issued = { bookingId: id, codes };
+}
     } else {
-      // cancelled, wrong PIN, no money, timeout...
+      // Covers failed attempts: cancelled, wrong PIN, insufficient funds, or timeout
       await client.query(
         "UPDATE payments SET status = 'failed', result_desc = $1 WHERE id = $2",
         [stk.ResultDesc, payment.id]
@@ -135,6 +166,12 @@ export const mpesaCallback = async (req, res) => {
     }
 
     await client.query("COMMIT");
+// Email the saved tickets without affecting the booking if sending fails
+if (issued) {
+  emailTickets(issued).catch((err) =>
+    console.error("Ticket email failed:", err.response?.data || err.message)
+  );
+}
   } catch (error) {
     await client.query("ROLLBACK");
     console.error("Callback processing failed:", error);
