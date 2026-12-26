@@ -7,7 +7,6 @@ CREATE TABLE users (
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
-SELECT * FROM users;
 
 CREATE TABLE events (
   id           SERIAL PRIMARY KEY,
@@ -19,7 +18,6 @@ CREATE TABLE events (
   created_at   TIMESTAMPTZ DEFAULT NOW()
 );
 
-SELECT * FROM events;
 
 CREATE TABLE ticket_types (
   id       SERIAL PRIMARY KEY,
@@ -29,7 +27,6 @@ CREATE TABLE ticket_types (
   capacity INTEGER NOT NULL CHECK (capacity > 0)
 );
 
-SELECT * FROM ticket_types;
 
 CREATE TABLE bookings (
   id             SERIAL PRIMARY KEY,
@@ -44,7 +41,6 @@ CREATE TABLE bookings (
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 
-SELECT * FROM bookings;
 
 CREATE TABLE payments (
   id                  SERIAL PRIMARY KEY,
@@ -57,7 +53,6 @@ CREATE TABLE payments (
   created_at          TIMESTAMPTZ DEFAULT NOW()
 );
 
-SELECT * FROM payments;
 
 CREATE TABLE tickets (
   id             SERIAL PRIMARY KEY,
@@ -68,3 +63,8 @@ CREATE TABLE tickets (
   used_at        TIMESTAMPTZ,
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
+
+
+
+
+
