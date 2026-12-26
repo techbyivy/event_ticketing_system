@@ -2,7 +2,11 @@ import axios from "axios";
 
 const BASE_URL = "https://sandbox.safaricom.co.ke";
 
-// Step 1: Swap our key and secret for a temporary access token
+// turn 07..., 01... or +254... into 254...
+const formatPhone = (phone) =>
+  String(phone).replace(/\D/g, "").replace(/^0/, "254");
+
+// swap our key and secret for a temporary access token
 const getAccessToken = async () => {
   const credentials = Buffer.from(
     `${process.env.DARAJA_CONSUMER_KEY}:${process.env.DARAJA_CONSUMER_SECRET}`
@@ -15,38 +19,56 @@ const getAccessToken = async () => {
   return data.access_token;
 };
 
-// Build the timestamp in Kenyan time (UTC+3) as YYYYMMDDHHmmss
+// Kenyan time (UTC+3) as YYYYMMDDHHmmss
 const makeTimestamp = () =>
   new Date(Date.now() + 3 * 60 * 60 * 1000)
     .toISOString()
     .replace(/\D/g, "")
     .slice(0, 14);
 
-// step 2: ask Safaricom to send the PIN prompt
-export const stkPush = async ({ phone, amount, bookingId }) => {
-  const token = await getAccessToken();
-  const timestamp = makeTimestamp();
-  const password = Buffer.from(
+// shared by the push and the query
+const makePassword = (timestamp) =>
+  Buffer.from(
     `${process.env.DARAJA_SHORTCODE}${process.env.DARAJA_PASSKEY}${timestamp}`
   ).toString("base64");
 
-  const { data } = await axios.post(
-    `${BASE_URL}/mpesa/stkpush/v1/processrequest`,
-    {
-      BusinessShortCode: process.env.DARAJA_SHORTCODE,
-      Password: password,
-      Timestamp: timestamp,
-      TransactionType: "CustomerPayBillOnline",
-      Amount: amount,
-      PartyA: phone,
-      PartyB: process.env.DARAJA_SHORTCODE,
-      PhoneNumber: phone,
-      CallBackURL: process.env.CALLBACK_URL,
-      AccountReference: `TICKET${bookingId}`,
-      TransactionDesc: "Event ticket",
-    },
-    { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 }
-  );
-
+const darajaPost = async (path, body) => {
+  const token = await getAccessToken();
+  const { data } = await axios.post(`${BASE_URL}${path}`, body, {
+    headers: { Authorization: `Bearer ${token}` },
+    timeout: 15000,
+  });
   return data;
+};
+
+// ask Safaricom to send the PIN prompt
+export const stkPush = async ({ phone, amount, bookingId }) => {
+  const timestamp = makeTimestamp();
+  const phoneNumber = formatPhone(phone);
+
+  return darajaPost("/mpesa/stkpush/v1/processrequest", {
+    BusinessShortCode: process.env.DARAJA_SHORTCODE,
+    Password: makePassword(timestamp),
+    Timestamp: timestamp,
+    TransactionType: "CustomerPayBillOnline",
+    Amount: Math.ceil(Number(amount)),
+    PartyA: phoneNumber,
+    PartyB: process.env.DARAJA_SHORTCODE,
+    PhoneNumber: phoneNumber,
+    CallBackURL: process.env.CALLBACK_URL,
+    AccountReference: `TICKET${bookingId}`,
+    TransactionDesc: "Event ticket",
+  });
+};
+
+// ask Safaricom what happened to a payment
+export const stkQuery = async (checkoutRequestId) => {
+  const timestamp = makeTimestamp();
+
+  return darajaPost("/mpesa/stkpushquery/v1/query", {
+    BusinessShortCode: process.env.DARAJA_SHORTCODE,
+    Password: makePassword(timestamp),
+    Timestamp: timestamp,
+    CheckoutRequestID: checkoutRequestId,
+  });
 };
