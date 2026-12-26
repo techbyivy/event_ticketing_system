@@ -1,6 +1,6 @@
 # Event Ticketing System
 
-A web app where organisers publish events and attendees buy tickets with M-Pesa. Each ticket has a unique code that the organiser verifies at the door.
+A web app where organisers publish events and attendees buy tickets with M-Pesa. Each ticket has a unique code (shown as a QR code) that the organiser verifies at the door.
 
 Built for the Future Labs Africa Month 2 project.
 
@@ -11,7 +11,7 @@ Built for the Future Labs Africa Month 2 project.
 
 | Member | Role | Contribution |
 |---|---|---|
-| Ivy Nyambura Kabura | Backend | Database, REST API, auth, events, bookings, M-Pesa payments, tickets, check-in, dashboard, deployment |
+| Ivy Nyambura Kabura | Backend | Database design, REST API, authentication, events, bookings with capacity locking, M-Pesa payments, tickets and emails, check-in, dashboard, API deployment |
 | Gitonga Phylis | Frontend | _(fill in)_ |
 
 ## Features
@@ -21,17 +21,19 @@ Built for the Future Labs Africa Month 2 project.
 - Anyone can browse upcoming events and search or filter them
 - Attendees book tickets; the system never sells more than the capacity
 - Payment by M-Pesa (Daraja sandbox STK push); tickets are issued only after payment is confirmed
-- Unique ticket codes (QR) shown in the attendee's account and emailed _(coming soon)_
-- Organiser check-in: a ticket can be used only once _(coming soon)_
+- Each ticket has a unique code with a QR image, shown in the attendee's account and emailed to them
+- Organiser check-in: a ticket can be used only once
 - Organiser dashboard: tickets sold, remaining capacity, revenue and check-ins per event _(coming soon)_
 
 ## Tech stack
 
-- **Frontend:** React 
-- **Backend:** Node.js, Express
+- **Frontend:** React
+- **Backend:** Node.js, Express 5
 - **Database:** PostgreSQL
 - **Auth:** bcrypt password hashing, JWT tokens
 - **Payments:** Safaricom Daraja (M-Pesa Express / STK push)
+- **Email:** Brevo transactional email API
+- **QR codes:** `qrcode` package
 
 ## Project structure
 
@@ -43,7 +45,7 @@ event_ticketing_system/
 │   ├── db/            (db.js, schema.sql)
 │   ├── middleware/
 │   ├── routes/
-│   ├── services/
+│   ├── services/      (Daraja and email)
 │   └── index.js
 └── README.md
 ```
@@ -51,7 +53,7 @@ event_ticketing_system/
 ## Setup
 
 ### Requirements
-Node.js 18+, PostgreSQL, Git. For payments: a Safaricom Daraja sandbox app and ngrok.
+Node.js 18+, PostgreSQL, Git. For payments: a Safaricom Daraja sandbox app and ngrok. For email: a Brevo account.
 
 ### 1. Clone
 ```bash
@@ -65,28 +67,38 @@ cd backend
 npm install
 ```
 
-Create a database called `ticketing`, then run `backend/db/schema.sql` in it (pgAdmin Query Tool or `psql`).
+Create a PostgreSQL database (for example `event_ticketing_system`), then run `backend/db/schema.sql` in it (pgAdmin Query Tool or `psql`).
 
 Copy `.env.example` to `.env` and fill it in:
 
 | Variable | Meaning |
 |---|---|
 | `PORT` | API port (5000) |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | PostgreSQL connection |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | PostgreSQL connection (`DB_NAME` is the database you created) |
 | `JWT_SECRET` | Long random string for signing tokens |
 | `DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET` | From your Daraja app |
 | `DARAJA_SHORTCODE` | `174379` (sandbox) |
 | `DARAJA_PASSKEY` | Sandbox passkey from Daraja |
 | `CALLBACK_URL` | Public HTTPS URL of `/api/payments/mpesa/callback` |
+| `BREVO_API_KEY` | API key from Brevo (SMTP & API) |
+| `EMAIL_FROM` | Sender address verified in Brevo |
+| `EMAIL_FROM_NAME` | Sender display name |
 
-Run the API:
+Generate a `JWT_SECRET` with:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Run the API (always from inside the `backend` folder):
 ```bash
 npm run dev
 ```
 Check it at `http://localhost:5000/api/health`.
 
+The Daraja and Brevo values are only needed to test payments and emails. Accounts, events and bookings work without them.
+
 ### 3. M-Pesa callback (local testing)
-Safaricom cannot reach `localhost`, so run `ngrok http 5000`, put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server.
+Safaricom cannot reach `localhost`, so run `ngrok http 5000`, put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server. The free ngrok address changes every time ngrok restarts, so update `CALLBACK_URL` each time.
 
 ### 4. Frontend
 ```bash
@@ -99,69 +111,90 @@ npm run dev
 
 Base URL: `http://localhost:5000/api`
 
-**Conventions**
+### Conventions
 - All requests and responses are JSON.
-- Protected routes need the header `Authorization: Bearer <token>`.
-- Dates are **UTC ISO strings**; the frontend converts to `Africa/Nairobi` for display.
+- Protected routes need the header `Authorization: Bearer <token>`. The token comes from signup or login. To log out, the frontend deletes the token.
+- Dates are **UTC ISO strings**. The frontend converts them to `Africa/Nairobi` for display.
+- **Event dates must include a time and the Kenya offset**, for example `2026-12-30T18:00:00+03:00`. A date alone (`2026-12-30`) is saved as midnight.
 - Money is whole KES numbers.
-- Errors look like `{ "error": "message" }` with the right status: 400 invalid input, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (e.g. sold out).
+- Phone numbers use the format `2547XXXXXXXX`.
+- Errors always look like `{ "error": "message" }` with the right status: 400 invalid input, 401 not logged in, 403 not allowed, 404 not found, 409 conflict (for example sold out).
 
 ### Auth
 
 | Method | URL | Access | Body | Returns |
 |---|---|---|---|---|
-| POST | `/auth/signup` | public | `{ name, email, password, role }` (role: `organiser` or `attendee`, password 8+ chars) | `{ token, user }` |
+| POST | `/auth/signup` | public | `{ name, email, password, role }` (role: `organiser` or `attendee`; password at least 8 characters) | `{ token, user }` |
 | POST | `/auth/login` | public | `{ email, password }` | `{ token, user }` |
 | GET | `/auth/me` | logged in | | `{ loggedInAs: { id, role } }` |
-| DELETE | `/auth/me` | logged in | `{ password }` | `{ message }` |
+| DELETE | `/auth/me` | logged in | `{ password }` | `{ message }` (blocked with 409 if the account has paid bookings) |
+
+`user` is `{ id, name, email, role }`.
 
 ### Events
 
 | Method | URL | Access | Notes |
 |---|---|---|---|
-| GET | `/events` | public | Query: `?search=&venue=&date=YYYY-MM-DD`. Returns `[ { id, title, date, venue, minPrice, remaining } ]` (upcoming only) |
-| GET | `/events/mine` | organiser | The organiser's own events |
-| GET | `/events/:id` | public | Event with `ticketTypes: [ { id, name, price, capacity, remaining } ]` |
-| POST | `/events` | organiser | `{ title, description, date, venue, ticketTypes: [ { name, price, capacity } ] }` |
-| PUT | `/events/:id` | owner only | Any of `title, description, date, venue` |
-| DELETE | `/events/:id` | owner only | Blocked (409) if the event has paid bookings |
+| GET | `/events` | public | Query: `?search=&venue=&date=YYYY-MM-DD`. Returns `[ { id, title, date, venue, minPrice, remaining } ]` (upcoming events only) |
+| GET | `/events/mine` | organiser | The organiser's own events: `[ { id, title, date, venue } ]` |
+| GET | `/events/:id` | public | `{ id, organiserId, title, description, date, venue, ticketTypes: [ { id, name, price, capacity, remaining } ] }` |
+| POST | `/events` | organiser | `{ title, description, date, venue, ticketTypes: [ { name, price, capacity } ] }`. Price and capacity must be whole numbers. Date must be in the future |
+| PUT | `/events/:id` | owner only | Any of `title`, `description`, `date`, `venue` |
+| DELETE | `/events/:id` | owner only | Blocked with 409 if the event has paid bookings |
 
 ### Bookings
 
 | Method | URL | Access | Notes |
 |---|---|---|---|
-| POST | `/bookings` | attendee | `{ ticketTypeId, quantity, phone }` (phone like `2547XXXXXXXX`, quantity 1 to 10). Reserves seats for 10 minutes. Returns `{ bookingId, status, totalAmount, expiresAt }`. 409 if sold out |
-| GET | `/bookings` | attendee | The logged-in attendee's own bookings |
-| GET | `/bookings/:id` | attendee (owner) | `{ bookingId, status, quantity, totalAmount, expiresAt }`. Status: `pending`, `paid`, `failed`, `expired` |
+| POST | `/bookings` | attendee | `{ ticketTypeId, quantity, phone }` (quantity 1 to 10). Reserves the seats for 10 minutes. Returns `{ bookingId, status, totalAmount, expiresAt }`. 409 if sold out |
+| GET | `/bookings` | attendee | The attendee's own bookings: `[ { bookingId, status, quantity, totalAmount, expiresAt, eventId, eventTitle, date, ticketType } ]` |
+| GET | `/bookings/:id` | attendee (owner) | `{ bookingId, status, quantity, totalAmount, expiresAt }` |
+
+Booking status is one of `pending`, `paid`, `failed`, `expired`.
 
 ### Payments
 
 | Method | URL | Access | Notes |
 |---|---|---|---|
-| POST | `/payments/mpesa/pay` | attendee (owner of booking) | `{ bookingId }`. Sends the STK push to the booking's phone |
-| POST | `/payments/mpesa/callback` | Safaricom only | Receives the payment result and issues tickets |
+| POST | `/payments/mpesa/pay` | attendee (owner of the booking) | `{ bookingId }`. Sends the STK push PIN prompt to the booking's phone |
+| POST | `/payments/mpesa/callback` | Safaricom only | Receives the payment result, issues the tickets and emails them. The frontend never calls this |
 
-### Tickets, check-in and dashboard _(coming soon)_
+### Tickets
 
 | Method | URL | Access | Notes |
 |---|---|---|---|
-| GET | `/tickets/mine` | attendee | _(to be built)_ |
-| POST | `/checkin` | organiser (event owner) | `{ code }` _(to be built)_ |
-| GET | `/events/:id/dashboard` | owner only | _(to be built)_ |
+| GET | `/tickets/mine` | attendee | `[ { id, code, used, bookingId, eventTitle, date, venue, ticketTypeName, qr } ]`. `qr` is a ready-to-use image (data URL), so show it with `<img src={ticket.qr} />` |
+
+### Check-in
+
+| Method | URL | Access | Notes |
+|---|---|---|---|
+| POST | `/checkin` | organiser (owner of the event) | `{ code }`. Success: `{ valid: true, id, checkedInAt, attendeeName, ticketType, eventTitle }`. Failures return `{ valid: false, error }`: 404 not found, 403 not one of your events, 409 already used (includes `usedAt`) |
+
+The QR code contains only the ticket code string. A scanner returns that text, which is sent as `{ code }`. Typing or pasting the code also works.
+
+### Dashboard _(coming soon)_
+
+| Method | URL | Access | Notes |
+|---|---|---|---|
+| GET | `/events/:id/dashboard` | owner only | Tickets sold, remaining capacity, revenue and check-ins _(to be built)_ |
 
 ## Booking and payment flow
 
 1. The attendee creates a booking (`POST /bookings`), which reserves the seats.
 2. The frontend calls `POST /payments/mpesa/pay` with the `bookingId`.
 3. The attendee enters their M-Pesa PIN on their phone.
-4. Safaricom calls our callback; on success the booking becomes `paid` and the tickets are created.
-5. Meanwhile the frontend polls `GET /bookings/:id` every few seconds until the status is no longer `pending`.
+4. Safaricom calls our callback. On success the booking becomes `paid`, and the tickets are created and emailed.
+5. Meanwhile the frontend polls `GET /bookings/:id` every few seconds until the status is no longer `pending`, then shows the result.
+6. The attendee sees their tickets with QR codes under `GET /tickets/mine`.
 
 Tickets are created only by the callback, never by the frontend. Unpaid bookings expire after 10 minutes and their seats become available again.
 
 ## How overselling is prevented
 
 Booking runs inside a database transaction that locks the ticket type's row (`SELECT ... FOR UPDATE`) while it counts paid and still-reserved seats. Two people booking the last ticket at once cannot both succeed.
+
+The same idea protects the payment callback (a repeated callback cannot create tickets twice) and check-in (a ticket is checked and marked used in a single statement, so it can be used only once).
 
 ## Test accounts
 
@@ -179,3 +212,4 @@ Booking runs inside a database transaction that locks the ticket type's row (`SE
 - The M-Pesa callback URL is public. Callbacks are only acted on for a known, still-pending payment, but they are not verified with an IP allow-list.
 - Ticket types cannot be edited after an event is created.
 - Payments use the Daraja sandbox only.
+- Ticket emails are sent from a free Gmail sender through Brevo, so they may land in spam.
