@@ -68,12 +68,3 @@ CREATE TABLE tickets (
   used_at        TIMESTAMPTZ,
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
-
-SELECT * FROM tickets;
-
-INSERT INTO users (name, email, password_hash, role)
-VALUES ('Test User', 'test@example.com', 'abc123', 'attendee');
-
-
-UPDATE bookings SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = 1;
-
