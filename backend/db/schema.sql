@@ -7,6 +7,7 @@ CREATE TABLE users (
   created_at    TIMESTAMPTZ DEFAULT NOW()
 );
 
+
 CREATE TABLE events (
   id           SERIAL PRIMARY KEY,
   organiser_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -17,6 +18,7 @@ CREATE TABLE events (
   created_at   TIMESTAMPTZ DEFAULT NOW()
 );
 
+
 CREATE TABLE ticket_types (
   id       SERIAL PRIMARY KEY,
   event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -24,6 +26,7 @@ CREATE TABLE ticket_types (
   price    INTEGER NOT NULL CHECK (price >= 0),
   capacity INTEGER NOT NULL CHECK (capacity > 0)
 );
+
 
 CREATE TABLE bookings (
   id             SERIAL PRIMARY KEY,
@@ -38,6 +41,7 @@ CREATE TABLE bookings (
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
 
+
 CREATE TABLE payments (
   id                  SERIAL PRIMARY KEY,
   booking_id          INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -49,6 +53,7 @@ CREATE TABLE payments (
   created_at          TIMESTAMPTZ DEFAULT NOW()
 );
 
+
 CREATE TABLE tickets (
   id             SERIAL PRIMARY KEY,
   booking_id     INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -58,3 +63,8 @@ CREATE TABLE tickets (
   used_at        TIMESTAMPTZ,
   created_at     TIMESTAMPTZ DEFAULT NOW()
 );
+
+
+
+
+

@@ -10,6 +10,8 @@ Built for the Future Labs Africa Month 2 project.
 ## Team
 
 | Member | Role | Contribution |
+|---     |---   |---           |
+| Ivy Nyambura Kabura | Backend | Database, REST API, auth, events, bookings, M-Pesa payments, tickets, check-in, dashboard, deployment |
 |---|---|---|
 | Ivy Nyambura Kabura | Backend | Database design, REST API, authentication, events, bookings with capacity locking, M-Pesa payments, tickets and emails, check-in, dashboard, API deployment |
 | Gitonga Phylis | Frontend | _(fill in)_ |
@@ -24,6 +26,7 @@ Built for the Future Labs Africa Month 2 project.
 - Each ticket has a unique code with a QR image, shown in the attendee's account and emailed to them
 - Organiser check-in: a ticket can be used only once
 - Organiser dashboard: tickets sold, remaining capacity, revenue and check-ins per event
+- Organiser dashboard: tickets sold, remaining capacity, revenue and check-ins per event _(coming soon)_
 
 ## Tech stack
 
@@ -89,6 +92,12 @@ Generate a `JWT_SECRET` with:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
+
+Generate a `JWT_SECRET` with:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
 Run the API (always from inside the `backend` folder):
 ```bash
 npm run dev
@@ -99,6 +108,7 @@ The Daraja and Brevo values are only needed to test payments and emails. Account
 
 ### 3. M-Pesa callback (local testing)
 Safaricom cannot reach `localhost`, so run `ngrok http 5000` in its own terminal and leave it open. Put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server. The free ngrok address changes every time ngrok restarts, so update `CALLBACK_URL` each time.
+Safaricom cannot reach `localhost`, so run `ngrok http 5000`, put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server. The free ngrok address changes every time ngrok restarts, so update `CALLBACK_URL` each time.
 
 ### 4. Frontend
 ```bash
@@ -196,6 +206,11 @@ The QR code contains only the ticket code string. A scanner returns that text, w
 - **Tickets sold** and **revenue** count paid bookings only.
 - **Remaining** is capacity minus sold minus seats held by unexpired pending bookings, matching the `remaining` on the public event list.
 - **Checked in** is the number of tickets that have been scanned.
+### Dashboard _(coming soon)_
+
+| Method | URL | Access | Notes |
+|---|---|---|---|
+| GET | `/events/:id/dashboard` | owner only | Tickets sold, remaining capacity, revenue and check-ins _(to be built)_ |
 
 ## Booking and payment flow
 
