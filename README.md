@@ -25,6 +25,7 @@ Built for the Future Labs Africa Month 2 project.
 - Payment by M-Pesa (Daraja sandbox STK push); tickets are issued only after payment is confirmed
 - Each ticket has a unique code with a QR image, shown in the attendee's account and emailed to them
 - Organiser check-in: a ticket can be used only once
+- Organiser dashboard: tickets sold, remaining capacity, revenue and check-ins per event
 - Organiser dashboard: tickets sold, remaining capacity, revenue and check-ins per event _(coming soon)_
 
 ## Tech stack
@@ -91,6 +92,12 @@ Generate a `JWT_SECRET` with:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
+
+Generate a `JWT_SECRET` with:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
 Run the API (always from inside the `backend` folder):
 ```bash
 npm run dev
@@ -100,6 +107,7 @@ Check it at `http://localhost:5000/api/health`.
 The Daraja and Brevo values are only needed to test payments and emails. Accounts, events and bookings work without them.
 
 ### 3. M-Pesa callback (local testing)
+Safaricom cannot reach `localhost`, so run `ngrok http 5000` in its own terminal and leave it open. Put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server. The free ngrok address changes every time ngrok restarts, so update `CALLBACK_URL` each time.
 Safaricom cannot reach `localhost`, so run `ngrok http 5000`, put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server. The free ngrok address changes every time ngrok restarts, so update `CALLBACK_URL` each time.
 
 ### 4. Frontend
@@ -143,6 +151,7 @@ Base URL: `http://localhost:5000/api`
 | POST | `/events` | organiser | `{ title, description, date, venue, ticketTypes: [ { name, price, capacity } ] }`. Price and capacity must be whole numbers. Date must be in the future |
 | PUT | `/events/:id` | owner only | Any of `title`, `description`, `date`, `venue` |
 | DELETE | `/events/:id` | owner only | Blocked with 409 if the event has paid bookings |
+| GET | `/events/:id/dashboard` | owner only | See "Dashboard" below |
 
 ### Bookings
 
@@ -175,6 +184,28 @@ Booking status is one of `pending`, `paid`, `failed`, `expired`.
 
 The QR code contains only the ticket code string. A scanner returns that text, which is sent as `{ code }`. Typing or pasting the code also works.
 
+### Dashboard
+
+`GET /events/:id/dashboard` (organiser, owner of the event only) returns:
+
+```json
+{
+  "eventId": 1,
+  "title": "Nyeri Tech Meetup",
+  "ticketsSold": 3,
+  "remaining": 117,
+  "revenue": 1500,
+  "checkedIn": 1,
+  "ticketTypes": [
+    { "id": 1, "name": "Regular", "price": 500, "capacity": 100,
+      "sold": 3, "remaining": 97, "revenue": 1500, "checkedIn": 1 }
+  ]
+}
+```
+
+- **Tickets sold** and **revenue** count paid bookings only.
+- **Remaining** is capacity minus sold minus seats held by unexpired pending bookings, matching the `remaining` on the public event list.
+- **Checked in** is the number of tickets that have been scanned.
 ### Dashboard _(coming soon)_
 
 | Method | URL | Access | Notes |
@@ -206,7 +237,6 @@ The same idea protects the payment callback (a repeated callback cannot create t
 | Attendee  | Ivy@gmail.com       | nyambura    |
 
 ## Screenshots
-
 
 
 ## Known limitations
