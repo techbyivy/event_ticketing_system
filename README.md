@@ -47,6 +47,8 @@ event_ticketing_system/
 │   ├── routes/
 │   ├── services/      (Daraja and email)
 │   └── index.js
+├── docs/
+│   └── screenshots/
 └── README.md
 ```
 
@@ -75,6 +77,7 @@ Copy `.env.example` to `.env` and fill it in:
 |---|---|
 | `PORT` | API port (5000) |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | PostgreSQL connection (`DB_NAME` is the database you created) |
+| `DATABASE_URL` | Optional. A full connection URL, used instead of the five `DB_` values when set (for example on a hosting platform) |
 | `JWT_SECRET` | Long random string for signing tokens |
 | `DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET` | From your Daraja app |
 | `DARAJA_SHORTCODE` | `174379` (sandbox) |
@@ -216,12 +219,13 @@ The same idea protects the payment callback (a repeated callback cannot create t
 
 ## Test accounts
 
-| Role      | Email     | Password |
-|---        |---        |---          |
+| Role | Email | Password |
+|---|---|---|
 | Organiser | organiser@gmail.com | password123 |
-| Attendee  | Ivy@gmail.com       | nyambura    |
+| Attendee | Ivy@gmail.com | nyambura |
 
 ## Screenshots
+
 
 
 ## Known limitations
