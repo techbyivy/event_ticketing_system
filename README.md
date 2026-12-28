@@ -226,7 +226,43 @@ The same idea protects the payment callback (a repeated callback cannot create t
 
 ## Screenshots
 
+### Backend (API testing)
 
+**Create a booking**
+
+![Create booking](docs/screenshots/backend-01-create-booking.png)
+
+**Start the M-Pesa payment (STK push)**
+
+![STK push](docs/screenshots/backend-02-stk-push.png)
+
+**M-Pesa callback**
+
+![M-Pesa callback](docs/screenshots/backend-03-mpesa-callback.png)
+
+**Payment recorded as successful**
+
+![Payment success](docs/screenshots/backend-04-payment-success-row.png)
+
+**Database tables**
+
+![Database tables](docs/screenshots/backend-05-database-tables.png)
+
+**Check-in: valid ticket**
+
+![Valid check-in](docs/screenshots/backend-06-checkin-valid.png)
+
+**Check-in: ticket already used**
+
+![Already used](docs/screenshots/backend-07-checkin-already-used.png)
+
+**Organiser dashboard response**
+
+![Dashboard](docs/screenshots/backend-08-dashboard.png)
+
+### Frontend
+
+_(Phylis add: event list, event details, checkout, my tickets, organiser dashboard, check-in, mobile view)_
 
 ## Known limitations
 
