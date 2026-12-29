@@ -1,10 +1,18 @@
 import { useState } from "react";
-import Login from "./pages/TempLogin";
-import Signup from "./pages/TempSignup";
+import Login from "./pages/TempLogin.jsx";
+import Signup from "./pages/TempSignup.jsx";
+import AttendeeDashboard from "./pages/AttendeeDashboard.jsx";
 import "./App.css";
 
 function App() {
   const [page, setpage] = useState("home");
+  if (page === "attendee") {
+  return (
+    <AttendeeDashboard
+      onBack={() => setPage("home")}
+    />
+  );
+}
 
   if (page === "Login") {
     return <Login onBack={() => setpage("home")} />;
@@ -28,6 +36,9 @@ function App() {
         <div className="nav-buttons">
           <button onClick={() => setpage("Login")}>
             Login
+            <button onClick={() => setpage("attendee")}>
+              Explore Dashboard
+            </button>
           </button>
 
           <button onClick={() => setpage("Signup")}>
