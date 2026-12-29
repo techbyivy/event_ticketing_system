@@ -50,6 +50,8 @@ event_ticketing_system/
 │   ├── routes/
 │   ├── services/      (Daraja and email)
 │   └── index.js
+├── docs/
+│   └── screenshots/
 └── README.md
 ```
 
@@ -78,6 +80,7 @@ Copy `.env.example` to `.env` and fill it in:
 |---|---|
 | `PORT` | API port (5000) |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | PostgreSQL connection (`DB_NAME` is the database you created) |
+| `DATABASE_URL` | Optional. A full connection URL, used instead of the five `DB_` values when set (for example on a hosting platform) |
 | `JWT_SECRET` | Long random string for signing tokens |
 | `DARAJA_CONSUMER_KEY`, `DARAJA_CONSUMER_SECRET` | From your Daraja app |
 | `DARAJA_SHORTCODE` | `174379` (sandbox) |
@@ -231,13 +234,50 @@ The same idea protects the payment callback (a repeated callback cannot create t
 
 ## Test accounts
 
-| Role      | Email     | Password |
-|---        |---        |---          |
+| Role | Email | Password |
+|---|---|---|
 | Organiser | organiser@gmail.com | password123 |
-| Attendee  | Ivy@gmail.com       | nyambura    |
+| Attendee | Ivy@gmail.com | nyambura |
 
 ## Screenshots
 
+### Backend (API testing)
+
+**Create a booking**
+
+![Create booking](docs/screenshots/backend-01-create-booking.png)
+
+**Start the M-Pesa payment (STK push)**
+
+![STK push](docs/screenshots/backend-02-stk-push.png)
+
+**M-Pesa callback**
+
+![M-Pesa callback](docs/screenshots/backend-03-mpesa-callback.png)
+
+**Payment recorded as successful**
+
+![Payment success](docs/screenshots/backend-04-payment-success-row.png)
+
+**Database tables**
+
+![Database tables](docs/screenshots/backend-05-database-tables.png)
+
+**Check-in: valid ticket**
+
+![Valid check-in](docs/screenshots/backend-06-checkin-valid.png)
+
+**Check-in: ticket already used**
+
+![Already used](docs/screenshots/backend-07-checkin-already-used.png)
+
+**Organiser dashboard response**
+
+![Dashboard](docs/screenshots/backend-08-dashboard.png)
+
+### Frontend
+
+_(Phylis add: event list, event details, checkout, my tickets, organiser dashboard, check-in, mobile view)_
 
 ## Known limitations
 
