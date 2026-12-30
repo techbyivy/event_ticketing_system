@@ -11,8 +11,6 @@ Built for the Future Labs Africa Month 2 project.
 
 | Member | Role | Contribution |
 |---     |---   |---           |
-| Ivy Nyambura Kabura | Backend | Database, REST API, auth, events, bookings, M-Pesa payments, tickets, check-in, dashboard, deployment |
-|---|---|---|
 | Ivy Nyambura Kabura | Backend | Database design, REST API, authentication, events, bookings with capacity locking, M-Pesa payments, tickets and emails, check-in, dashboard, API deployment |
 | Gitonga Phylis | Frontend | React UI, event browsing, search & filters, event details, booking flow, ticket display, organiser dashboard UI, responsive styling |
 
