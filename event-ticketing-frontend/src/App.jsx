@@ -81,7 +81,10 @@ function App() {
               <p>Location: {location}</p>
               <p>Price: KSh {price}</p>
 
-              <button onClick={() => setpage("Login")}>
+              <button onClick={() => {
+  if (localStorage.getItem("token")) setPage("attendee");
+  else setPage("login");
+}}>ss
                 Book Ticket
               </button>
             </div>

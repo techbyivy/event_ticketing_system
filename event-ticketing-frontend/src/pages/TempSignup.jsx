@@ -20,7 +20,7 @@ function Signup({ onBack }) {
     });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -49,8 +49,24 @@ function Signup({ onBack }) {
       return;
     }
 
-    // Backend registration will be connected later.
-    setError("Registration is not connected to the server yet.");
+   try {
+  const res = await fetch('http://localhost:5000/api/users/signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: form.name.trim(),
+      email: form.email.trim(),
+      password: form.password,
+      role: form.role
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Signup failed');
+  alert('Account created! Now log in with your new email + password!');
+  if (onBack) onBack();
+} catch (err) {
+  setError(err.message);
+}
   }
 
   return (
