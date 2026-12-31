@@ -119,7 +119,6 @@ The Daraja and Brevo values are only needed to test payments and emails. Account
 
 ### 3. M-Pesa callback (local testing)
 Safaricom cannot reach `localhost`, so run `ngrok http 5000` in its own terminal and leave it open. Put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server. The free ngrok address changes every time ngrok restarts, so update `CALLBACK_URL` each time.
-Safaricom cannot reach `localhost`, so run `ngrok http 5000`, put the HTTPS address plus `/api/payments/mpesa/callback` in `CALLBACK_URL`, and restart the server. The free ngrok address changes every time ngrok restarts, so update `CALLBACK_URL` each time.
 
 ### 4. Frontend
 ```bash
