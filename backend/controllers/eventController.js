@@ -42,6 +42,7 @@ export const getEvents = async (req, res) => {
       `WITH held AS (${HELD_SQL})
        SELECT e.id, e.title, e.event_date AS "date", e.venue,
               MIN(tt.price) AS "minPrice",
+              MIN(tt.id) AS "ticketTypeId",
               SUM(tt.capacity - COALESCE(h.qty, 0))::int AS remaining
        FROM events e
        JOIN ticket_types tt ON tt.event_id = e.id

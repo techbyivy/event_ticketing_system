@@ -1,40 +1,59 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 function AttendeeDashboard({ onBack }) {
   const [search, setSearch] = useState("");
 
-  const events = [
-    {
-      id: 1,
-      title: "Nairobi Music Festival",
-      location: "Eldoret",
-      date: "2027-06-15",
-      price: 1500
-    },
-    {
-      id: 2,
-      title: "Tech Innovation Conference",
-      location: "Nairobi",
-      date: "2027-03-10",
-      price: 2000
-    },
-    {
-      id: 3,
-      title: "Art and Culture Exhibition",
-      location: "Mombasa",
-      date: "2027-04-05",
-      price: 900
-    }
-  ];
+const [events, setEvents] = useState([]);
+
+useEffect(() => {
+  fetch('http://localhost:5000/api/events')
+    .then(res => res.json())
+    .then(data => setEvents(data.map(e => ({
+      id: e.id,
+      title: e.title,
+      location: e.venue,
+      date: e.event_date ? e.event_date.slice(0, 10) : '',
+      price: e.minPrice ?? 0,
+      ticketTypeId: e.ticketTypeId,
+      remaining: e.remaining ?? 0
+    }))))
+    .catch(err => console.log('API error', err));
+}, []);
 
   const filteredEvents = events.filter((event) =>
     event.title.toLowerCase().includes(search.toLowerCase()) ||
     event.location.toLowerCase().includes(search.toLowerCase())
   );
 
-  function handleBooking() {
-    alert("Please log in and complete payment to book a ticket.");
+ async function handleBooking(event) {
+  const token = localStorage.getItem('token');
+  if (!token) {
+    alert('Please log in first!');
+    return;
   }
+  const phone = prompt('Enter your M-Pesa phone (e.g. 254712345678):');
+  if (!phone) return;
+
+  try {
+    const res = await fetch('http://localhost:5000/api/bookings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        ticketTypeId: event.ticketTypeId,
+        quantity: 1,
+        phone: phone
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Booking failed');
+    alert(`Booked! Booking ID: ${data.id} - Held for 10 mins, pay to confirm!`);
+  } catch (err) {
+    alert(err.message);
+  }
+}
 
   return (
     <main className="dashboard">
@@ -72,7 +91,7 @@ function AttendeeDashboard({ onBack }) {
                 <p> {event.date}</p>
                 <p> KSh {event.price.toLocaleString()}</p>
 
-                <button onClick={handleBooking}>
+                <button onClick={() => handleBooking(event)}>
                   Book Ticket
                 </button>
               </div>

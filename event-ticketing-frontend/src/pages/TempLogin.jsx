@@ -16,24 +16,36 @@ function Login({ onBack }) {
       [name]: value
     });
   }
-
-  function handleSubmit(e) {
-    e.preventDefault();
-    setError("");
-
-    if (!form.email.trim() || !form.password) {
-      setError("Please fill in all fields.");
-      return;
-    }
-
-    if (!e.currentTarget.checkValidity()) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-
-    // Backend authentication will be connected later.
-    setError("Login is not connected to the server yet.");
+async function handleSubmit(e) {
+  e.preventDefault();
+  setError("");
+  if (!form.email.trim() || !form.password) {
+    setError("Please fill in all fields.");
+    return;
   }
+  if (!e.currentTarget.checkValidity()) {
+    setError("Please enter a valid email address.");
+    return;
+  }
+  try {
+    const res = await fetch('http://localhost:5000/api/users/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: form.email.trim(), password: form.password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+
+    // Save token - this is what Booking reads!
+    localStorage.setItem('token', data.token);
+    if (data.user) localStorage.setItem('user', JSON.stringify(data.user));
+
+    alert('Logged in! Now go to Dashboard and Book!');
+    if (onBack) onBack();
+  } catch (err) {
+    setError(err.message);
+  }
+}
 
   return (
     <main className="auth-page">
