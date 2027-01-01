@@ -11,7 +11,8 @@ const pool=new Pool({
     user:process.env.DB_USER,
     port:process.env.DB_PORT,
     password:process.env.DB_PASSWORD,
-    database:process.env.DB_NAME
+        database: process.env.DB_NAME,
+       ssl: process.env.DB_HOST?.endsWith('.render.com') ? { rejectUnauthorized: false } : false
 })
 
 //successful connection

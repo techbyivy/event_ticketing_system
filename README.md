@@ -11,10 +11,8 @@ Built for the Future Labs Africa Month 2 project.
 
 | Member | Role | Contribution |
 |---     |---   |---           |
-| Ivy Nyambura Kabura | Backend | Database, REST API, auth, events, bookings, M-Pesa payments, tickets, check-in, dashboard, deployment |
-|---|---|---|
 | Ivy Nyambura Kabura | Backend | Database design, REST API, authentication, events, bookings with capacity locking, M-Pesa payments, tickets and emails, check-in, dashboard, API deployment |
-| Gitonga Phylis | Frontend | _(fill in)_ |
+| Gitonga Phylis | Frontend | React UI, event browsing, search & filters, event details, booking flow, ticket display, organiser dashboard UI, responsive styling |
 
 ## Features
 
@@ -43,6 +41,16 @@ Built for the Future Labs Africa Month 2 project.
 ```
 event_ticketing_system/
 ├── frontend/
+│   ├── public/ (favicon.svg, icon.svg)
+│   ├── src/
+│   │   ├── pages/ (AttendeeDashboard.jsx, TempLogin.jsx, TempSignup.jsx)
+│   │   ├── services/ (api.js - backend connection)
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
 ├── backend/
 │   ├── controllers/
 │   ├── db/            (db.js, schema.sql)
