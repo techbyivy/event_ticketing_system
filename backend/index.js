@@ -1,6 +1,6 @@
 import "dotenv/config";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import express from "express";
 import cors from "cors";
 import chalk from "chalk";
@@ -63,5 +63,13 @@ const startServer = async () => {
     process.exit(1);
   }
 };
+
+// Root route
+app.get("/", (req, res) => {
+  res.json({
+    message: "Event Ticketing System API is running!",
+    status: "success"
+  });
+});
 
 startServer();
