@@ -5,7 +5,7 @@ import AttendeeDashboard from "./pages/AttendeeDashboard.jsx";
 import "./App.css";
 
 function App() {
-  const [page, setpage] = useState("home");
+  const [page, setPage] = useState("home");
   if (page === "attendee") {
   return (
     <AttendeeDashboard
@@ -36,10 +36,11 @@ function App() {
         <div className="nav-buttons">
           <button onClick={() => setpage("Login")}>
             Login
+            </button>
+
             <button onClick={() => setpage("attendee")}>
               Explore Dashboard
             </button>
-          </button>
 
           <button onClick={() => setpage("Signup")}>
             Signup
@@ -84,7 +85,7 @@ function App() {
               <button onClick={() => {
   if (localStorage.getItem("token")) setPage("attendee");
   else setPage("login");
-}}>ss
+}}> 
                 Book Ticket
               </button>
             </div>

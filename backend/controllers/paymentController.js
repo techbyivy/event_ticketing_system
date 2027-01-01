@@ -56,12 +56,12 @@ export const initiatePayment = async (req, res) => {
     let data;
     try {
       data = await stkPush({
-        phone: booking.phone,
+        phone: phone || booking.phone,
         amount: booking.total_amount,
         bookingId,
       });
     } catch (error) {
-      console.error("Daraja error:", error.response?.data || error.message);
+      console.error("Daraja FULL:", JSON.stringify(error.response?.data));
       return res.status(502).json({ error: "M-Pesa could not start the payment. Try again." });
     }
 

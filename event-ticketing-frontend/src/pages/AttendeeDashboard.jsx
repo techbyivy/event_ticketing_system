@@ -49,11 +49,27 @@ useEffect(() => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Booking failed');
-    alert(`Booked! Booking ID: ${data.id} - Held for 10 mins, pay to confirm!`);
+    alert(`Booked! Booking ID: ${data.booking?.id || data.bookingId || data.id} - Held for 10 mins, pay to confirm!`);
+    handlePay(data.booking?.id);
   } catch (err) {
     alert(err.message);
   }
 }
+
+  const handlePay = async (bookingIdFromBooking) => {
+  const bookingId = bookingIdFromBooking || Number(prompt("Enter Booking ID to pay (e.g. 7):"));
+  if (!bookingId) return;
+  const token = localStorage.getItem("token");
+  const res = await fetch("http://localhost:5000/api/payments/mpesa/pay", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ bookingId }),
+  });
+  const data = await res.json();
+  if (!res.ok) return alert(data.error || "Payment failed");
+  alert("REAL M-Pesa prompt sent! Check your phone and enter your PIN!");
+};
+
 
   return (
     <main className="dashboard">
@@ -104,6 +120,9 @@ useEffect(() => {
 
       <section className="dashboard-content">
         <h2>My Tickets</h2>
+        <button onClick={handlePay} style={{ background: "#16a34a", color: "white", padding: "10px 20px", borderRadius: "8px", border: "none", marginTop: "10px" }}>
+  Pay with M-Pesa
+</button>
         <p>
           Your purchased tickets will appear here
           after payment is confirmed.
