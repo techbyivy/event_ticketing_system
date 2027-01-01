@@ -1,28 +1,31 @@
 import pg from "pg";
-import dotenv from "dotenv"
-import chalk from "chalk"
+import dotenv from "dotenv";
+import chalk from "chalk";
 dotenv.config();
 
-//declare and initialize our connection pool
-const {Pool}= pg    // grab the class out of the pg package
+const { Pool } = pg;
 
-const pool=new Pool({
-    host:process.env.DB_HOST,
-    user:process.env.DB_USER,
-    port:process.env.DB_PORT,
-    password:process.env.DB_PASSWORD,
-        database: process.env.DB_NAME,
-       ssl: process.env.DB_HOST?.endsWith('.render.com') ? { rejectUnauthorized: false } : false
-})
+const config = process.env.DATABASE_URL
+  ? {
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
+    }
+  : {
+      host: process.env.DB_HOST,
+      user: process.env.DB_USER,
+      port: process.env.DB_PORT,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+    };
 
-//successful connection
-pool.on("connect",() => {
-    console.log(chalk.green("connection successful"))
-})
+const pool = new Pool(config);
 
-//error
-pool.on("error",() => {
-    console.log(chalk.red("Connection Failed Error!!"))
-})
+pool.on("connect", () => {
+  console.log(chalk.green("connection successful"));
+});
 
-export default pool
+pool.on("error", (err) => {
+  console.log(chalk.red("Connection Failed Error!!"), err.message);
+});
+
+export default pool;

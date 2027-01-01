@@ -8,6 +8,7 @@ import {
   deleteEvent,
 } from "../controllers/eventController.js";
 import { authenticate, requireRole } from "../middleware/user.js";
+import { getDashboard } from "../controllers/dashboardController.js";
 
 const router = express.Router();
 
@@ -17,5 +18,6 @@ router.get("/:id", getEventById);
 router.post("/", authenticate, requireRole("organiser"), createEvent);
 router.put("/:id", authenticate, requireRole("organiser"), updateEvent);
 router.delete("/:id", authenticate, requireRole("organiser"), deleteEvent);
+router.get("/:id/dashboard", authenticate, requireRole("organiser"), getDashboard);
 
 export default router;
