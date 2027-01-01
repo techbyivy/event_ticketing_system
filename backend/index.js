@@ -64,4 +64,12 @@ const startServer = async () => {
   }
 };
 
+// Root route
+app.get("/", (req, res) => {
+  res.json({
+    message: "Event Ticketing System API is running!",
+    status: "success"
+  });
+});
+
 startServer();
